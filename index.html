@@ -1,0 +1,20 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><meta name=robots content="noindex,nofollow,noarchive"><meta name=referrer content=no-referrer><title>Private page</title>
+<style>body{background:#173f47;color:#fff;display:grid;place-items:center;min-height:95vh;font:18px system-ui;text-align:center}</style>
+<body><p id="msg">Opening…</p>
+<script>
+window.addEventListener('hashchange',()=>location.reload());
+(async()=>{
+ const msg=document.querySelector('#msg'), code=location.hash.slice(1).split('.')[0];
+ if(!/^[\w-]{43}$/.test(code)){msg.textContent='Please open the complete link.';return}
+ try{
+ const raw=Uint8Array.from(atob(code.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
+ const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+ const res=await fetch('./data.bin',{credentials:'omit'});
+ if(!res.ok) throw Error();
+ const data=new Uint8Array(await res.arrayBuffer());
+ const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12));
+ const html=new TextDecoder().decode(plain);
+ document.open();document.write(html);document.close();
+ }catch{msg.textContent='Unable to open. Check the complete link and try again.'}
+})();
+</script></body></html>
